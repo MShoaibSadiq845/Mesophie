@@ -39,7 +39,16 @@ export function HeroShowcase({ lang }: { lang: 'en' | 'de' }) {
     api
       .get('/analytics/public-stats')
       .then((res) => setLiveStats(res.data))
-      .catch(() => {});
+      .catch(() => {
+        setLiveStats({
+          totalStudents: 0,
+          submittedEssays: 0,
+          avgProgressPercent: 0,
+          totalRevisions: 0,
+          pausesDetected: 0,
+          totalAiHints: 0,
+        });
+      });
   }, []);
 
   const { scrollYProgress } = useScroll({
