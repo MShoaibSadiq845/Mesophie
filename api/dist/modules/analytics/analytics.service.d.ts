@@ -3,13 +3,17 @@ import { LearningProfile, LearningProfileDocument } from './learning-profile.sch
 import { WritingSessionDocument } from '../writing-sessions/writing-session.schema';
 import { AssignmentDocument } from '../assignments/assignment.schema';
 import { ClassroomDocument } from '../classrooms/classroom.schema';
+import { UserDocument } from '../users/user.schema';
+import { AiInteractionDocument } from '../ai-tutor/ai-interaction.schema';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 export declare class AnalyticsService {
     private profileModel;
     private sessionModel;
     private assignmentModel;
     private classroomModel;
-    constructor(profileModel: Model<LearningProfileDocument>, sessionModel: Model<WritingSessionDocument>, assignmentModel: Model<AssignmentDocument>, classroomModel: Model<ClassroomDocument>);
+    private userModel;
+    private interactionModel;
+    constructor(profileModel: Model<LearningProfileDocument>, sessionModel: Model<WritingSessionDocument>, assignmentModel: Model<AssignmentDocument>, classroomModel: Model<ClassroomDocument>, userModel: Model<UserDocument>, interactionModel: Model<AiInteractionDocument>);
     analyzeSubmittedSession(studentId: string, text: string): Promise<import("mongoose").Document<unknown, {}, LearningProfileDocument, {}, {}> & LearningProfile & import("mongoose").Document<Types.ObjectId, any, any, Record<string, any>, {}> & Required<{
         _id: Types.ObjectId;
     }> & {
@@ -130,5 +134,13 @@ export declare class AnalyticsService {
             criticalThinking: number;
         };
         aiSummaryReport: string;
+    }>;
+    getPublicStats(): Promise<{
+        totalStudents: number;
+        submittedEssays: number;
+        avgProgressPercent: number;
+        totalRevisions: number;
+        pausesDetected: number;
+        totalAiHints: number;
     }>;
 }

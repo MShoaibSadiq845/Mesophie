@@ -5,6 +5,8 @@ import { LearningProfile, LearningProfileDocument } from './learning-profile.sch
 import { WritingSession, WritingSessionDocument } from '../writing-sessions/writing-session.schema';
 import { Assignment, AssignmentDocument } from '../assignments/assignment.schema';
 import { Classroom, ClassroomDocument } from '../classrooms/classroom.schema';
+import { User, UserDocument } from '../users/user.schema';
+import { AiInteraction, AiInteractionDocument } from '../ai-tutor/ai-interaction.schema';
 import { AuthUser } from '../../common/decorators/current-user.decorator';
 
 @Injectable()
@@ -14,6 +16,8 @@ export class AnalyticsService {
     @InjectModel(WritingSession.name) private sessionModel: Model<WritingSessionDocument>,
     @InjectModel(Assignment.name) private assignmentModel: Model<AssignmentDocument>,
     @InjectModel(Classroom.name) private classroomModel: Model<ClassroomDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(AiInteraction.name) private interactionModel: Model<AiInteractionDocument>,
   ) {}
 
   async analyzeSubmittedSession(studentId: string, text: string) {
@@ -281,6 +285,41 @@ export class AnalyticsService {
         sessions.length === 0
           ? 'Create a classroom and assignment to start tracking live student writing progress.'
           : `${submittedCount} of ${sessions.length} active writing sessions submitted. Click any session to inspect its timeline replay.`,
+    };
+  }
+
+  async getPublicStats() {
+    const [totalStudents, sessions, totalAiHints] = await Promise.all([
+      this.userModel.countDocuments({ role: 'student', deletedAt: null }).exec(),
+      this.sessionModel
+        .find({ deletedAt: null })
+        .select('status revisionHistory')
+        .lean()
+        .exec(),
+      this.interactionModel.countDocuments({ deletedAt: null }).exec(),
+    ]);
+
+    const submittedEssays = sessions.filter((s: any) => s.status === 'submitted').length;
+    const avgProgressPercent =
+      sessions.length > 0 ? Math.round((submittedEssays / sessions.length) * 100) : 0;
+
+    let totalRevisions = 0;
+    let pausesDetected = 0;
+    for (const s of sessions as any[]) {
+      const history = Array.isArray(s.revisionHistory) ? s.revisionHistory : [];
+      totalRevisions += history.length;
+      pausesDetected += history.filter(
+        (h: any) => h.action === 'pause' || (typeof h.pauseDurationMs === 'number' && h.pauseDurationMs >= 3000),
+      ).length;
+    }
+
+    return {
+      totalStudents,
+      submittedEssays,
+      avgProgressPercent,
+      totalRevisions,
+      pausesDetected,
+      totalAiHints,
     };
   }
 }

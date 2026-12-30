@@ -3,6 +3,14 @@ import { AuthUser } from '../../common/decorators/current-user.decorator';
 export declare class AnalyticsController {
     private analyticsService;
     constructor(analyticsService: AnalyticsService);
+    publicStats(): Promise<{
+        totalStudents: number;
+        submittedEssays: number;
+        avgProgressPercent: number;
+        totalRevisions: number;
+        pausesDetected: number;
+        totalAiHints: number;
+    }>;
     dashboard(user: AuthUser): Promise<{
         role: string;
         stats: ({

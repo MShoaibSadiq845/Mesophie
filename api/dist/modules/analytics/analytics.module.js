@@ -15,6 +15,8 @@ const analytics_controller_1 = require("./analytics.controller");
 const writing_session_schema_1 = require("../writing-sessions/writing-session.schema");
 const assignment_schema_1 = require("../assignments/assignment.schema");
 const classroom_schema_1 = require("../classrooms/classroom.schema");
+const user_schema_1 = require("../users/user.schema");
+const ai_interaction_schema_1 = require("../ai-tutor/ai-interaction.schema");
 let AnalyticsModule = class AnalyticsModule {
 };
 exports.AnalyticsModule = AnalyticsModule;
@@ -26,6 +28,8 @@ exports.AnalyticsModule = AnalyticsModule = __decorate([
                 { name: writing_session_schema_1.WritingSession.name, schema: writing_session_schema_1.WritingSessionSchema },
                 { name: assignment_schema_1.Assignment.name, schema: assignment_schema_1.AssignmentSchema },
                 { name: classroom_schema_1.Classroom.name, schema: classroom_schema_1.ClassroomSchema },
+                { name: user_schema_1.User.name, schema: user_schema_1.UserSchema },
+                { name: ai_interaction_schema_1.AiInteraction.name, schema: ai_interaction_schema_1.AiInteractionSchema },
             ]),
         ],
         controllers: [analytics_controller_1.AnalyticsController],

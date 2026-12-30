@@ -20,16 +20,22 @@ const learning_profile_schema_1 = require("./learning-profile.schema");
 const writing_session_schema_1 = require("../writing-sessions/writing-session.schema");
 const assignment_schema_1 = require("../assignments/assignment.schema");
 const classroom_schema_1 = require("../classrooms/classroom.schema");
+const user_schema_1 = require("../users/user.schema");
+const ai_interaction_schema_1 = require("../ai-tutor/ai-interaction.schema");
 let AnalyticsService = class AnalyticsService {
     profileModel;
     sessionModel;
     assignmentModel;
     classroomModel;
-    constructor(profileModel, sessionModel, assignmentModel, classroomModel) {
+    userModel;
+    interactionModel;
+    constructor(profileModel, sessionModel, assignmentModel, classroomModel, userModel, interactionModel) {
         this.profileModel = profileModel;
         this.sessionModel = sessionModel;
         this.assignmentModel = assignmentModel;
         this.classroomModel = classroomModel;
+        this.userModel = userModel;
+        this.interactionModel = interactionModel;
     }
     async analyzeSubmittedSession(studentId, text) {
         const words = (text || '').trim().split(/\s+/).filter(Boolean);
@@ -277,6 +283,34 @@ let AnalyticsService = class AnalyticsService {
                 : `${submittedCount} of ${sessions.length} active writing sessions submitted. Click any session to inspect its timeline replay.`,
         };
     }
+    async getPublicStats() {
+        const [totalStudents, sessions, totalAiHints] = await Promise.all([
+            this.userModel.countDocuments({ role: 'student', deletedAt: null }).exec(),
+            this.sessionModel
+                .find({ deletedAt: null })
+                .select('status revisionHistory')
+                .lean()
+                .exec(),
+            this.interactionModel.countDocuments({ deletedAt: null }).exec(),
+        ]);
+        const submittedEssays = sessions.filter((s) => s.status === 'submitted').length;
+        const avgProgressPercent = sessions.length > 0 ? Math.round((submittedEssays / sessions.length) * 100) : 0;
+        let totalRevisions = 0;
+        let pausesDetected = 0;
+        for (const s of sessions) {
+            const history = Array.isArray(s.revisionHistory) ? s.revisionHistory : [];
+            totalRevisions += history.length;
+            pausesDetected += history.filter((h) => h.action === 'pause' || (typeof h.pauseDurationMs === 'number' && h.pauseDurationMs >= 3000)).length;
+        }
+        return {
+            totalStudents,
+            submittedEssays,
+            avgProgressPercent,
+            totalRevisions,
+            pausesDetected,
+            totalAiHints,
+        };
+    }
 };
 exports.AnalyticsService = AnalyticsService;
 exports.AnalyticsService = AnalyticsService = __decorate([
@@ -285,7 +319,11 @@ exports.AnalyticsService = AnalyticsService = __decorate([
     __param(1, (0, mongoose_1.InjectModel)(writing_session_schema_1.WritingSession.name)),
     __param(2, (0, mongoose_1.InjectModel)(assignment_schema_1.Assignment.name)),
     __param(3, (0, mongoose_1.InjectModel)(classroom_schema_1.Classroom.name)),
+    __param(4, (0, mongoose_1.InjectModel)(user_schema_1.User.name)),
+    __param(5, (0, mongoose_1.InjectModel)(ai_interaction_schema_1.AiInteraction.name)),
     __metadata("design:paramtypes", [mongoose_2.Model,
+        mongoose_2.Model,
+        mongoose_2.Model,
         mongoose_2.Model,
         mongoose_2.Model,
         mongoose_2.Model])

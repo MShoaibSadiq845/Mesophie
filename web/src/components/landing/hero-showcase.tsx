@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
+import { api } from '@/lib/api';
 import {
   ArrowRight,
   PenTool,
@@ -24,7 +25,22 @@ const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function HeroShowcase({ lang }: { lang: 'en' | 'de' }) {
   const [activeTab, setActiveTab] = useState<TabKey>('canvas');
+  const [liveStats, setLiveStats] = useState<{
+    totalStudents: number;
+    submittedEssays: number;
+    avgProgressPercent: number;
+    totalRevisions: number;
+    pausesDetected: number;
+    totalAiHints: number;
+  } | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    api
+      .get('/analytics/public-stats')
+      .then((res) => setLiveStats(res.data))
+      .catch(() => {});
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -294,9 +310,18 @@ export function HeroShowcase({ lang }: { lang: 'en' | 'de' }) {
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       {[
-                        { label: 'Total Students', value: '24' },
-                        { label: 'Submitted Essays', value: '18' },
-                        { label: 'Avg. Progress', value: '82%' },
+                        {
+                          label: 'Total Students',
+                          value: liveStats ? String(liveStats.totalStudents) : '—',
+                        },
+                        {
+                          label: 'Submitted Essays',
+                          value: liveStats ? String(liveStats.submittedEssays) : '—',
+                        },
+                        {
+                          label: 'Avg. Progress',
+                          value: liveStats ? `${liveStats.avgProgressPercent}%` : '—',
+                        },
                       ].map((s) => (
                         <div key={s.label} className="rounded-2xl border border-[#DDD5C5] bg-[#F5F1E8] p-4">
                           <p className="text-xs text-[#5C6660]">{s.label}</p>
@@ -306,14 +331,20 @@ export function HeroShowcase({ lang }: { lang: 'en' | 'de' }) {
                     </div>
                     <div className="rounded-2xl border border-[#DDD5C5] bg-[#F5F1E8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-[#0F3D2E]">Writing Process Replay · Student_04</p>
+                        <p className="text-sm font-semibold text-[#0F3D2E]">Writing Process Replay · Live Studio</p>
                         <p className="text-xs text-[#5C6660] inline-flex items-center gap-2 mt-1">
-                          <Clock className="h-3.5 w-3.5" /> 14 revisions · 2 pauses detected · 3 Socratic hints
+                          <Clock className="h-3.5 w-3.5" />
+                          {liveStats
+                            ? `${liveStats.totalRevisions} revisions · ${liveStats.pausesDetected} pauses detected · ${liveStats.totalAiHints} Socratic hints`
+                            : 'Loading live studio metrics...'}
                         </p>
                       </div>
-                      <span className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#FBF9F5] w-fit">
+                      <Link
+                        href="/login"
+                        className="rounded-lg bg-[#0F3D2E] px-3 py-1.5 text-xs font-medium text-[#FBF9F5] hover:bg-[#0A2A1F] transition-colors w-fit"
+                      >
                         Play Timeline
-                      </span>
+                      </Link>
                     </div>
                   </motion.div>
                 )}

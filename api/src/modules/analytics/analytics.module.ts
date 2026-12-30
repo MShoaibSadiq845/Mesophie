@@ -6,6 +6,8 @@ import { AnalyticsController } from './analytics.controller';
 import { WritingSession, WritingSessionSchema } from '../writing-sessions/writing-session.schema';
 import { Assignment, AssignmentSchema } from '../assignments/assignment.schema';
 import { Classroom, ClassroomSchema } from '../classrooms/classroom.schema';
+import { User, UserSchema } from '../users/user.schema';
+import { AiInteraction, AiInteractionSchema } from '../ai-tutor/ai-interaction.schema';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { Classroom, ClassroomSchema } from '../classrooms/classroom.schema';
       { name: WritingSession.name, schema: WritingSessionSchema },
       { name: Assignment.name, schema: AssignmentSchema },
       { name: Classroom.name, schema: ClassroomSchema },
+      { name: User.name, schema: UserSchema },
+      { name: AiInteraction.name, schema: AiInteractionSchema },
     ]),
   ],
   controllers: [AnalyticsController],
