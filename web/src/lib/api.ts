@@ -1,0 +1,43 @@
+import axios from 'axios';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+export const api = axios.create({
+  baseURL: API_URL,
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config) => {
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('mesophia_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && typeof window !== 'undefined') {
+      localStorage.removeItem('mesophia_token');
+      document.cookie = 'mesophia_role=; path=/; max-age=0; SameSite=Lax';
+      document.cookie = 'mesophia_session=; path=/; max-age=0; SameSite=Lax';
+      const path = window.location.pathname;
+      const isPublic =
+        path === '/' ||
+        path.startsWith('/login') ||
+        path.startsWith('/student-join') ||
+        path.startsWith('/signup') ||
+        path.startsWith('/student-access');
+      if (!isPublic) {
+        window.location.replace('/login');
+      }
+    }
+    return Promise.reject(err);
+  },
+);
