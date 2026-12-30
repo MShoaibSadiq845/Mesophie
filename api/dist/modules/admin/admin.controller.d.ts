@@ -85,7 +85,7 @@ export declare class AdminController {
         id: string;
         name: string;
         email: string;
-        role: "teacher" | "student" | "admin";
+        role: "admin" | "teacher" | "student";
         isRestricted: boolean;
         classroomCount: number;
         assignmentCount: number;

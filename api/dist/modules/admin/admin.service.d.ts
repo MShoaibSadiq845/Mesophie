@@ -87,7 +87,7 @@ export declare class AdminService implements OnModuleInit {
         id: string;
         name: string;
         email: string;
-        role: "teacher" | "student" | "admin";
+        role: "admin" | "teacher" | "student";
         isRestricted: boolean;
         classroomCount: number;
         assignmentCount: number;
