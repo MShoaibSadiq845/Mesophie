@@ -24,11 +24,14 @@ export class StudentsController {
   @Post('join')
   async join(@Body() dto: StudentJoinDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.joinStudentByClassCode(dto);
+    const isSecure =
+      this.configService.get<boolean>('cookieSecure') ||
+      process.env.NODE_ENV === 'production';
     res.cookie('mesophia_token', result.accessToken, {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: isSecure ? 'none' : 'lax',
       path: '/',
-      secure: this.configService.get<boolean>('cookieSecure') || false,
+      secure: isSecure,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     return result;

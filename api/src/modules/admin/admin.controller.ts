@@ -28,6 +28,12 @@ class CreateTeacherDto {
   password: string;
 }
 
+class UpdateTeacherPasswordDto {
+  @IsString()
+  @MinLength(6)
+  password: string;
+}
+
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
@@ -67,6 +73,14 @@ export class AdminController {
   @Post('teachers')
   createTeacher(@Body() dto: CreateTeacherDto) {
     return this.adminService.createTeacher(dto);
+  }
+
+  @Patch('teachers/:id/password')
+  updateTeacherPassword(
+    @Param('id') id: string,
+    @Body() dto: UpdateTeacherPasswordDto,
+  ) {
+    return this.adminService.updateTeacherPassword(id, dto.password);
   }
 
   @Get('teachers-summary')

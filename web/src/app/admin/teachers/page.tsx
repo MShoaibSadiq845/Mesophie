@@ -4,12 +4,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Search, ShieldAlert, ShieldCheck, Users, UserPlus, Eye } from 'lucide-react';
+import { Search, ShieldAlert, ShieldCheck, Users, UserPlus, Eye, EyeOff, KeyRound, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { DataLoadingState } from '@/components/ui/data-loading-state';
 import { Pagination, type PaginationMeta } from '@/components/ui/pagination';
 import { ErrorState } from '@/components/ui/error-state';
@@ -35,6 +36,12 @@ export default function AdminTeachersPage() {
   const [restrictTarget, setRestrictTarget] = useState<any | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [viewTeacher, setViewTeacher] = useState<any | null>(null);
+
+  const [passwordTarget, setPasswordTarget] = useState<any | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -110,6 +117,50 @@ export default function AdminTeachersPage() {
       load();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Could not unrestrict teacher.');
+    }
+  };
+
+  const openPasswordModal = (teacher: any) => {
+    setPasswordTarget(teacher);
+    setNewPassword('');
+    setShowNewPassword(false);
+    setPasswordError('');
+  };
+
+  const handleGeneratePassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$';
+    let generated = '';
+    for (let i = 0; i < 12; i++) {
+      generated += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setNewPassword(generated);
+    setShowNewPassword(true);
+    setPasswordError('');
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passwordTarget) return;
+    const trimmed = newPassword.trim();
+    if (trimmed.length < 6) {
+      setPasswordError('Password must be at least 6 characters.');
+      return;
+    }
+    setUpdatingPassword(true);
+    setPasswordError('');
+    try {
+      await api.patch(`/admin/teachers/${passwordTarget.id}/password`, {
+        password: trimmed,
+      });
+      toast.success(`Password updated for ${passwordTarget.name}.`);
+      setPasswordTarget(null);
+      setNewPassword('');
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Could not update teacher password.';
+      setPasswordError(Array.isArray(msg) ? msg[0] : msg);
+      toast.error(Array.isArray(msg) ? msg[0] : msg);
+    } finally {
+      setUpdatingPassword(false);
     }
   };
 
@@ -222,6 +273,10 @@ export default function AdminTeachersPage() {
                             <Eye className="h-3.5 w-3.5" />
                             View Students
                           </Button>
+                          <Button size="sm" variant="outline" onClick={() => openPasswordModal(t)}>
+                            <KeyRound className="h-3.5 w-3.5" />
+                            Password
+                          </Button>
                           {t.isRestricted ? (
                             <Button size="sm" variant="outline" onClick={() => handleUnrestrict(t)}>
                               Unrestrict
@@ -270,9 +325,13 @@ export default function AdminTeachersPage() {
                   <span>
                     {t.classCount ?? 0} classes · <strong className="text-[#0F3D2E]">{t.studentCount ?? 0} students</strong>
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => setViewTeacher(t)}>
                       View Students
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => openPasswordModal(t)}>
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Password
                     </Button>
                     {t.isRestricted ? (
                       <Button size="sm" variant="outline" onClick={() => handleUnrestrict(t)}>
@@ -368,6 +427,82 @@ export default function AdminTeachersPage() {
         onConfirm={handleConfirmRestrict}
         loading={submitting}
       />
+
+      {/* Update Teacher Password Modal */}
+      <Dialog open={!!passwordTarget} onOpenChange={(o) => !o && setPasswordTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-[#0F3D2E]">
+              <KeyRound className="h-4 w-4 text-[#C89D3C]" />
+              Update Teacher Password
+            </DialogTitle>
+            <DialogDescription>
+              Set a new password for <span className="font-semibold text-[#1C2420]">{passwordTarget?.name}</span> ({passwordTarget?.email}).
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleUpdatePassword} className="space-y-4 pt-1">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="teacher-new-password">New Password</Label>
+                <button
+                  type="button"
+                  onClick={handleGeneratePassword}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F3D2E] hover:text-[#C89D3C] transition-colors"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Generate
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  id="teacher-new-password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (passwordError) setPasswordError('');
+                  }}
+                  placeholder="Minimum 6 characters"
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((prev) => !prev)}
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#5C6660] hover:bg-[#ECE6D9] hover:text-[#0F3D2E] transition-colors"
+                >
+                  {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {passwordError && (
+                <p className="text-xs font-medium text-red-600">{passwordError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPasswordTarget(null)}
+                disabled={updatingPassword}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={updatingPassword}>
+                {updatingPassword ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  'Update Password'
+                )}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

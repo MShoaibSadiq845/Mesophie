@@ -663,4 +663,32 @@ export class AdminService implements OnModuleInit {
       })),
     };
   }
+
+  async updateTeacherPassword(id: string, password: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Teacher not found');
+    }
+    const cleanPassword = password?.trim() || '';
+    if (cleanPassword.length < 6) {
+      throw new BadRequestException('Password must be at least 6 characters.');
+    }
+
+    const teacher = await this.userModel
+      .findOne({ _id: new Types.ObjectId(id), role: 'teacher', deletedAt: null })
+      .exec();
+
+    if (!teacher) {
+      throw new NotFoundException('Teacher not found');
+    }
+
+    teacher.passwordHash = await bcrypt.hash(cleanPassword, 10);
+    await teacher.save();
+
+    return {
+      id: teacher._id.toString(),
+      name: teacher.name,
+      email: teacher.email,
+      updated: true,
+    };
+  }
 }

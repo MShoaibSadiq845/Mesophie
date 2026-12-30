@@ -17,7 +17,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, getApiBaseUrl } from '@/lib/api';
 import { useAuthStore } from '@/store/auth-store';
 import { loginFormSchema, type LoginFormValues } from '@/lib/schemas';
 import { Button } from '@/components/ui/button';
@@ -94,8 +94,7 @@ function LoginPageContent() {
 
   const handleGoogleContinue = () => {
     setGoogleLoading(true);
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-    window.location.href = `${apiBase}/auth/google`;
+    window.location.href = `${getApiBaseUrl()}/auth/google`;
   };
 
   const loginForm = useForm<LoginFormValues>({
