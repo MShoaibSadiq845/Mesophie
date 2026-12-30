@@ -7,6 +7,7 @@ export declare class AuthController {
     private authService;
     private configService;
     constructor(authService: AuthService, configService: ConfigService);
+    private getCookieOptions;
     private setAuthCookie;
     register(dto: TeacherRegisterDto): Promise<{
         message: string;

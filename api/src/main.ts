@@ -12,9 +12,11 @@ async function bootstrap() {
   app.use(urlencoded({ extended: true, limit: '5mb' }));
   app.use(cookieParser());
 
+  const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, '');
+
   const envOrigins = (process.env.FRONTEND_URL || '')
     .split(',')
-    .map((o) => o.trim())
+    .map(normalizeOrigin)
     .filter(Boolean);
 
   const allowedOrigins = Array.from(
@@ -30,18 +32,22 @@ async function bootstrap() {
     origin: (origin, callback) => {
       // Allow server-to-server / Postman / curl requests with no origin
       if (!origin) return callback(null, true);
+      const cleanOrigin = normalizeOrigin(origin);
       if (
-        allowedOrigins.includes(origin) ||
-        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin)
+        allowedOrigins.includes(cleanOrigin) ||
+        /^https:\/\/mesophia-web.*\.vercel\.app$/.test(cleanOrigin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/.test(cleanOrigin)
       ) {
         return callback(null, true);
       }
       return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
     exposedHeaders: ['Set-Cookie'],
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
   });
 
   app.useGlobalPipes(

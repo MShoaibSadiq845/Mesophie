@@ -28,12 +28,19 @@ let AuthController = class AuthController {
         this.authService = authService;
         this.configService = configService;
     }
+    getCookieOptions() {
+        const isSecure = this.configService.get('cookieSecure') ||
+            process.env.NODE_ENV === 'production';
+        return {
+            httpOnly: true,
+            sameSite: isSecure ? 'none' : 'lax',
+            path: '/',
+            secure: isSecure,
+        };
+    }
     setAuthCookie(res, token) {
         res.cookie('mesophia_token', token, {
-            httpOnly: true,
-            sameSite: 'lax',
-            path: '/',
-            secure: this.configService.get('cookieSecure') || false,
+            ...this.getCookieOptions(),
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
     }
@@ -55,12 +62,7 @@ let AuthController = class AuthController {
         return result;
     }
     async logout(res) {
-        res.clearCookie('mesophia_token', {
-            httpOnly: true,
-            sameSite: 'lax',
-            path: '/',
-            secure: this.configService.get('cookieSecure') || false,
-        });
+        res.clearCookie('mesophia_token', this.getCookieOptions());
         return { message: 'Logged out successfully' };
     }
     async me(user) {

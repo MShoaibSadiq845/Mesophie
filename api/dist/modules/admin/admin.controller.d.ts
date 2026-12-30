@@ -9,6 +9,9 @@ declare class CreateTeacherDto {
     email: string;
     password: string;
 }
+declare class UpdateTeacherPasswordDto {
+    password: string;
+}
 export declare class AdminController {
     private adminService;
     constructor(adminService: AdminService);
@@ -82,11 +85,17 @@ export declare class AdminController {
         id: string;
         name: string;
         email: string;
-        role: "admin" | "teacher" | "student";
+        role: "teacher" | "student" | "admin";
         isRestricted: boolean;
         classroomCount: number;
         assignmentCount: number;
         createdAt: any;
+    }>;
+    updateTeacherPassword(id: string, dto: UpdateTeacherPasswordDto): Promise<{
+        id: string;
+        name: string;
+        email: string;
+        updated: boolean;
     }>;
     getTeachersSummary(search?: string, status?: 'all' | 'active' | 'restricted', page?: string, limit?: string): Promise<{
         data: {

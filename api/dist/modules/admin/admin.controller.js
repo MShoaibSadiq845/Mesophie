@@ -52,6 +52,14 @@ __decorate([
     (0, class_validator_1.MinLength)(6),
     __metadata("design:type", String)
 ], CreateTeacherDto.prototype, "password", void 0);
+class UpdateTeacherPasswordDto {
+    password;
+}
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.MinLength)(6),
+    __metadata("design:type", String)
+], UpdateTeacherPasswordDto.prototype, "password", void 0);
 let AdminController = class AdminController {
     adminService;
     constructor(adminService) {
@@ -73,6 +81,9 @@ let AdminController = class AdminController {
     }
     createTeacher(dto) {
         return this.adminService.createTeacher(dto);
+    }
+    updateTeacherPassword(id, dto) {
+        return this.adminService.updateTeacherPassword(id, dto.password);
     }
     getTeachersSummary(search, status, page, limit) {
         return this.adminService.getTeachersSummary(search || '', status || 'all', this.parsePage(page), this.parseLimit(limit));
@@ -118,6 +129,14 @@ __decorate([
     __metadata("design:paramtypes", [CreateTeacherDto]),
     __metadata("design:returntype", void 0)
 ], AdminController.prototype, "createTeacher", null);
+__decorate([
+    (0, common_1.Patch)('teachers/:id/password'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, UpdateTeacherPasswordDto]),
+    __metadata("design:returntype", void 0)
+], AdminController.prototype, "updateTeacherPassword", null);
 __decorate([
     (0, common_1.Get)('teachers-summary'),
     __param(0, (0, common_1.Query)('search')),

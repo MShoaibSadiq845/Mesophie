@@ -630,6 +630,29 @@ let AdminService = AdminService_1 = class AdminService {
             })),
         };
     }
+    async updateTeacherPassword(id, password) {
+        if (!mongoose_2.Types.ObjectId.isValid(id)) {
+            throw new common_1.NotFoundException('Teacher not found');
+        }
+        const cleanPassword = password?.trim() || '';
+        if (cleanPassword.length < 6) {
+            throw new common_1.BadRequestException('Password must be at least 6 characters.');
+        }
+        const teacher = await this.userModel
+            .findOne({ _id: new mongoose_2.Types.ObjectId(id), role: 'teacher', deletedAt: null })
+            .exec();
+        if (!teacher) {
+            throw new common_1.NotFoundException('Teacher not found');
+        }
+        teacher.passwordHash = await bcrypt.hash(cleanPassword, 10);
+        await teacher.save();
+        return {
+            id: teacher._id.toString(),
+            name: teacher.name,
+            email: teacher.email,
+            updated: true,
+        };
+    }
 };
 exports.AdminService = AdminService;
 exports.AdminService = AdminService = AdminService_1 = __decorate([

@@ -87,7 +87,7 @@ export declare class AdminService implements OnModuleInit {
         id: string;
         name: string;
         email: string;
-        role: "admin" | "teacher" | "student";
+        role: "teacher" | "student" | "admin";
         isRestricted: boolean;
         classroomCount: number;
         assignmentCount: number;
@@ -248,5 +248,11 @@ export declare class AdminService implements OnModuleInit {
             reason: any;
             restrictedAt: any;
         }[];
+    }>;
+    updateTeacherPassword(id: string, password: string): Promise<{
+        id: string;
+        name: string;
+        email: string;
+        updated: boolean;
     }>;
 }

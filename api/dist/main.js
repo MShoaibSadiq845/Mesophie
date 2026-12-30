@@ -14,25 +14,35 @@ async function bootstrap() {
     app.use((0, express_1.json)({ limit: '5mb' }));
     app.use((0, express_1.urlencoded)({ extended: true, limit: '5mb' }));
     app.use((0, cookie_parser_1.default)());
-    const allowedOrigins = [
-        process.env.FRONTEND_URL || 'http://localhost:3000',
+    const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
+    const envOrigins = (process.env.FRONTEND_URL || '')
+        .split(',')
+        .map(normalizeOrigin)
+        .filter(Boolean);
+    const allowedOrigins = Array.from(new Set([
         'http://localhost:3000',
         'http://127.0.0.1:3000',
-    ];
+        'https://mesophia-web.vercel.app',
+        ...envOrigins,
+    ]));
     app.enableCors({
         origin: (origin, callback) => {
             if (!origin)
                 return callback(null, true);
-            if (allowedOrigins.includes(origin) ||
-                /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+            const cleanOrigin = normalizeOrigin(origin);
+            if (allowedOrigins.includes(cleanOrigin) ||
+                /^https:\/\/mesophia-web.*\.vercel\.app$/.test(cleanOrigin) ||
+                /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?$/.test(cleanOrigin)) {
                 return callback(null, true);
             }
-            return callback(null, true);
+            return callback(new Error(`Origin ${origin} not allowed by CORS`), false);
         },
         credentials: true,
-        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Requested-With'],
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
         exposedHeaders: ['Set-Cookie'],
+        preflightContinue: false,
+        optionsSuccessStatus: 204,
     });
     app.useGlobalPipes(new common_1.ValidationPipe({
         whitelist: true,

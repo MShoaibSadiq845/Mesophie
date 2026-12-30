@@ -40,11 +40,13 @@ let StudentsController = class StudentsController {
     }
     async join(dto, res) {
         const result = await this.authService.joinStudentByClassCode(dto);
+        const isSecure = this.configService.get('cookieSecure') ||
+            process.env.NODE_ENV === 'production';
         res.cookie('mesophia_token', result.accessToken, {
             httpOnly: true,
-            sameSite: 'lax',
+            sameSite: isSecure ? 'none' : 'lax',
             path: '/',
-            secure: this.configService.get('cookieSecure') || false,
+            secure: isSecure,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         });
         return result;
