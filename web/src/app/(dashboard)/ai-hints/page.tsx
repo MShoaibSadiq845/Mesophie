@@ -17,6 +17,7 @@ export default function AiHintsPage() {
   const [loading, setLoading] = useState(() => !aiHintsCache);
   const [error, setError] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     const hasCache = Boolean(useDataCacheStore.getState().aiHints);
@@ -39,6 +40,7 @@ export default function AiHintsPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    setDeleting(true);
     try {
       await api.delete(`/ai-tutor/${deleteTarget.id}`);
       toast.success('AI hint deleted.');
@@ -46,6 +48,8 @@ export default function AiHintsPage() {
       load();
     } catch {
       toast.error('Could not delete AI hint.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -95,6 +99,7 @@ export default function AiHintsPage() {
         title="Delete AI Hint?"
         description="This removes the saved Socratic hint from the database."
         confirmLabel="Delete"
+        loading={deleting}
         onConfirm={handleDelete}
       />
     </div>

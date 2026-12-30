@@ -15,6 +15,7 @@ import {
   Menu,
   LogOut,
   Feather,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth-store';
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { invalidateAll } = useDataCacheStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     setPendingHref(null);
@@ -70,9 +72,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [checked, user, fetchMe, router, isTeacherOnlyRoute]);
 
   const handleLogout = async () => {
-    invalidateAll();
-    await logout();
-    router.replace('/');
+    setSigningOut(true);
+    try {
+      invalidateAll();
+      await logout();
+      router.replace('/');
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const SidebarInner = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -98,7 +105,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Link>
 
       <nav className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1">
-        {navItems.map((item) => {
+        {navItems
+          .filter((item) => !(user?.role === 'student' && item.href === '/classrooms'))
+          .map((item) => {
           const effectivePath = pendingHref ?? pathname;
           const active =
             effectivePath === item.href ||
@@ -155,10 +164,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <button
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDD5C5] bg-[#F7F4EE] px-3 py-2 text-xs font-medium text-[#5C6660] hover:bg-[#ECE6D9] hover:text-[#0F3D2E] transition-colors"
+          disabled={signingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDD5C5] bg-[#F7F4EE] px-3 py-2 text-xs font-medium text-[#5C6660] hover:bg-[#ECE6D9] hover:text-[#0F3D2E] transition-colors disabled:opacity-70 disabled:cursor-not-allowed disabled:pointer-events-none"
         >
-          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Sign Out
+          {signingOut ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Signing out...
+            </>
+          ) : (
+            <>
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Sign Out
+            </>
+          )}
         </button>
       </div>
     </div>

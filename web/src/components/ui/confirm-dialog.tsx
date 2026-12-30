@@ -44,9 +44,10 @@ export function ConfirmDialog({
           <Button
             variant={destructive ? 'destructive' : 'default'}
             onClick={onConfirm}
-            disabled={loading}
+            loading={loading}
+            loadingText="Processing..."
           >
-            {loading ? 'Processing...' : confirmLabel}
+            {confirmLabel}
           </Button>
         </div>
       </DialogContent>

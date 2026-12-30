@@ -35,6 +35,7 @@ export default function AdminTeachersPage() {
 
   const [restrictTarget, setRestrictTarget] = useState<any | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [unrestrictingId, setUnrestrictingId] = useState<string | null>(null);
   const [viewTeacher, setViewTeacher] = useState<any | null>(null);
 
   const [passwordTarget, setPasswordTarget] = useState<any | null>(null);
@@ -109,6 +110,7 @@ export default function AdminTeachersPage() {
   };
 
   const handleUnrestrict = async (teacher: any) => {
+    setUnrestrictingId(teacher.id);
     try {
       await api.patch(`/admin/users/${teacher.id}/restriction`, {
         isRestricted: false,
@@ -117,6 +119,8 @@ export default function AdminTeachersPage() {
       load();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Could not unrestrict teacher.');
+    } finally {
+      setUnrestrictingId(null);
     }
   };
 
@@ -278,7 +282,13 @@ export default function AdminTeachersPage() {
                             Password
                           </Button>
                           {t.isRestricted ? (
-                            <Button size="sm" variant="outline" onClick={() => handleUnrestrict(t)}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              loading={unrestrictingId === t.id}
+                              loadingText="Restoring..."
+                              onClick={() => handleUnrestrict(t)}
+                            >
                               Unrestrict
                             </Button>
                           ) : (
@@ -334,7 +344,13 @@ export default function AdminTeachersPage() {
                       Password
                     </Button>
                     {t.isRestricted ? (
-                      <Button size="sm" variant="outline" onClick={() => handleUnrestrict(t)}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={unrestrictingId === t.id}
+                        loadingText="Restoring..."
+                        onClick={() => handleUnrestrict(t)}
+                      >
                         Unrestrict
                       </Button>
                     ) : (

@@ -52,6 +52,7 @@ export default function ClassroomsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
   const [stuDialogClass, setStuDialogClass] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: 'classroom' | 'student';
     id: string;
@@ -147,6 +148,7 @@ export default function ClassroomsPage() {
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
+    setDeleting(true);
     try {
       if (deleteTarget.type === 'classroom') {
         await api.delete(`/classrooms/${deleteTarget.id}`);
@@ -160,6 +162,8 @@ export default function ClassroomsPage() {
       load();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Delete failed.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -407,8 +411,12 @@ export default function ClassroomsPage() {
               <Button type="button" variant="outline" onClick={() => setStuDialogClass(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={stuForm.formState.isSubmitting}>
-                {stuForm.formState.isSubmitting ? 'Generating...' : 'Generate IDs'}
+              <Button
+                type="submit"
+                loading={stuForm.formState.isSubmitting}
+                loadingText="Generating..."
+              >
+                Generate IDs
               </Button>
             </div>
           </form>
@@ -421,6 +429,7 @@ export default function ClassroomsPage() {
         title={`Delete ${deleteTarget?.label}?`}
         description="This item will be soft-deleted and hidden from the dashboard. Use GDPR Settings for permanent Right to Erasure."
         confirmLabel="Delete"
+        loading={deleting}
         onConfirm={handleDeleteConfirm}
       />
     </div>

@@ -15,6 +15,7 @@ import {
   Menu,
   Feather,
   ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth-store';
@@ -37,6 +38,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, checked, fetchMe, logout } = useAuthStore();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     if (!checked) {
@@ -55,9 +57,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [checked, user, fetchMe, router]);
 
   const handleLogout = async () => {
-    useDataCacheStore.getState().invalidateAll();
-    await logout();
-    router.replace('/');
+    setLoggingOut(true);
+    try {
+      useDataCacheStore.getState().invalidateAll();
+      await logout();
+      router.replace('/');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   if (!checked || !user || user.role !== 'admin') {
@@ -123,10 +130,20 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         <button
           onClick={handleLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDD5C5] bg-[#F7F4EE] px-3 py-2 text-xs font-medium text-[#5C6660] hover:bg-[#ECE6D9] hover:text-[#0F3D2E] transition-colors"
+          disabled={loggingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDD5C5] bg-[#F7F4EE] px-3 py-2 text-xs font-medium text-[#5C6660] hover:bg-[#ECE6D9] hover:text-[#0F3D2E] transition-colors disabled:opacity-70 disabled:cursor-not-allowed disabled:pointer-events-none"
         >
-          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Logout
+          {loggingOut ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Logging out...
+            </>
+          ) : (
+            <>
+              <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Logout
+            </>
+          )}
         </button>
       </div>
     </div>

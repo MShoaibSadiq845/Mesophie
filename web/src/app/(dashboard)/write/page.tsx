@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PenTool, ArrowRight, FileText } from 'lucide-react';
+import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ export default function WriteIndexPage() {
   const [sessions, setSessions] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([api.get('/sessions'), api.get('/assignments')])
@@ -26,8 +28,14 @@ export default function WriteIndexPage() {
   }, []);
 
   const startFromAssignment = async (assignmentId: string) => {
-    const { data } = await api.post('/sessions', { assignmentId });
-    router.push(`/write/${data.id}`);
+    setOpeningId(assignmentId);
+    try {
+      const { data } = await api.post('/sessions', { assignmentId });
+      router.push(`/write/${data.id}`);
+    } catch {
+      toast.error('Could not open writing canvas.');
+      setOpeningId(null);
+    }
   };
 
   return (
@@ -82,7 +90,12 @@ export default function WriteIndexPage() {
                       <p className="text-xs text-neutral-500">{a.language} · {a.targetWordCount} words</p>
                     </div>
                   </div>
-                  <Button size="sm" onClick={() => startFromAssignment(a.id)}>
+                  <Button
+                    size="sm"
+                    loading={openingId === a.id}
+                    loadingText="Opening..."
+                    onClick={() => startFromAssignment(a.id)}
+                  >
                     <PenTool className="h-3.5 w-3.5" />
                     Open
                     <ArrowRight className="h-3.5 w-3.5" />

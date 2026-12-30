@@ -20,6 +20,7 @@ export default function AdminRestrictionsLogPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [unrestrictingId, setUnrestrictingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -52,12 +53,15 @@ export default function AdminRestrictionsLogPage() {
   };
 
   const handleUnrestrict = async (item: any) => {
+    setUnrestrictingId(item.id);
     try {
       await api.patch(`/admin/users/${item.id}/restriction`, { isRestricted: false });
       toast.success(`${item.label} unrestricted.`);
       load();
     } catch {
       toast.error('Could not unrestrict account.');
+    } finally {
+      setUnrestrictingId(null);
     }
   };
 
@@ -125,7 +129,13 @@ export default function AdminRestrictionsLogPage() {
                         {formatDateTime(item.restrictedAt)}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <Button size="sm" variant="outline" onClick={() => handleUnrestrict(item)}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={unrestrictingId === item.id}
+                          loadingText="Restoring..."
+                          onClick={() => handleUnrestrict(item)}
+                        >
                           Unrestrict
                         </Button>
                       </td>
@@ -150,7 +160,13 @@ export default function AdminRestrictionsLogPage() {
                 </p>
                 <div className="flex items-center justify-between border-t border-[#DDD5C5]/70 pt-2.5 text-xs text-[#5C6660]">
                   <span>{formatDateTime(item.restrictedAt)}</span>
-                  <Button size="sm" variant="outline" onClick={() => handleUnrestrict(item)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={unrestrictingId === item.id}
+                    loadingText="Restoring..."
+                    onClick={() => handleUnrestrict(item)}
+                  >
                     Unrestrict
                   </Button>
                 </div>

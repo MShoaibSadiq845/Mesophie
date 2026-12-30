@@ -62,6 +62,8 @@ export default function DueSoonPage() {
   const [editing, setEditing] = useState<any | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
 
   const form = useForm<AssignmentFormValues>({
     resolver: zodResolver(assignmentFormSchema),
@@ -142,16 +144,19 @@ export default function DueSoonPage() {
   };
 
   const handleStartWriting = async (assignmentId: string) => {
+    setOpeningId(assignmentId);
     try {
       const { data } = await api.post('/sessions', { assignmentId });
       router.push(`/write/${data.id}`);
     } catch {
       toast.error('Could not open writing canvas.');
+      setOpeningId(null);
     }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    setDeleting(true);
     try {
       await api.delete(`/assignments/${deleteTarget.id}`);
       toast.success('Assignment deleted.');
@@ -160,6 +165,8 @@ export default function DueSoonPage() {
       notifySidebar();
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Delete failed.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -248,7 +255,12 @@ export default function DueSoonPage() {
                     {formatDateTime(a.dueDate)}
                   </span>
                 </div>
-                <Button size="sm" onClick={() => handleStartWriting(a.id)}>
+                <Button
+                  size="sm"
+                  loading={openingId === a.id}
+                  loadingText="Opening..."
+                  onClick={() => handleStartWriting(a.id)}
+                >
                   <PenTool className="h-3.5 w-3.5" />
                   {user?.role === 'student' ? 'Write Now' : 'Open Canvas'}
                 </Button>
@@ -317,6 +329,7 @@ export default function DueSoonPage() {
         title={`Delete "${deleteTarget?.title}"?`}
         description="Are you sure you want to delete this assignment?"
         confirmLabel="Delete"
+        loading={deleting}
         onConfirm={handleDelete}
       />
     </div>
